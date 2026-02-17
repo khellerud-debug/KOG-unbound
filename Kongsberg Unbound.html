@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kongsberg Unbound | The Realignment Hub</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        kog: {
+                            dark: '#0f172a',
+                            DEFAULT: '#1e293b',
+                            accent: '#0ea5e9',
+                            defense: '#10b981',
+                            danger: '#ef4444',
+                            warning: '#f59e0b'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    animation: {
+                        'marquee': 'marquee 25s linear infinite',
+                    },
+                    keyframes: {
+                        marquee: {
+                            '0%': { transform: 'translateX(0%)' },
+                            '100%': { transform: 'translateX(-100%)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #0f172a; color: #f8fafc; }
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        .tab-active {
+            border-bottom: 2px solid #0ea5e9;
+            color: #f8fafc;
+        }
+        
+        /* Analysis Section Typography */
+        .analysis-content h2 { 
+            font-size: 1.5rem; 
+            font-weight: 700; 
+            color: #fff; 
+            margin-top: 3rem; 
+            margin-bottom: 1.5rem; 
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .analysis-content h3 { 
+            font-size: 1.125rem; 
+            font-weight: 600; 
+            color: #0ea5e9; 
+            margin-top: 2rem; 
+            margin-bottom: 1rem; 
+        }
+        .analysis-content p { 
+            color: #94a3b8; 
+            line-height: 1.7; 
+            margin-bottom: 1.25rem; 
+            font-size: 0.95rem; 
+        }
+        .analysis-content ul { 
+            list-style-type: disc; 
+            padding-left: 1.5rem; 
+            color: #94a3b8; 
+            margin-bottom: 1.5rem; 
+        }
+        .analysis-content li { 
+            margin-bottom: 0.5rem; 
+        }
+        .analysis-content table {
+            width: 100%;
+            margin-bottom: 2rem;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+        .analysis-content th {
+            text-align: left;
+            padding: 0.75rem;
+            background: rgba(15, 23, 42, 0.6);
+            color: #0ea5e9;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .analysis-content td {
+            padding: 0.75rem;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            color: #e2e8f0;
+        }
+        
+        /* Sidebar Link Styling */
+        .nav-link {
+            display: block;
+            padding: 0.5rem 1rem;
+            color: #64748b;
+            font-size: 0.85rem;
+            border-left: 2px solid transparent;
+            transition: all 0.2s;
+        }
+        .nav-link:hover, .nav-link.active {
+            color: #fff;
+            border-left-color: #0ea5e9;
+            background: rgba(14, 165, 233, 0.05);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Navigation -->
+    <nav class="border-b border-white/10 bg-slate-900/80 sticky top-0 z-50 backdrop-blur-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 bg-gradient-to-br from-blue-500 to-green-500 rounded-lg flex items-center justify-center font-bold text-white">K</div>
+                    <span class="text-xl font-bold tracking-tight text-white">KONGSBERG <span class="text-kog-accent">UNBOUND</span></span>
+                </div>
+                <div class="flex gap-6 text-sm">
+                    <button onclick="switchTab('tracker')" id="tab-btn-tracker" class="py-5 font-semibold text-slate-400 hover:text-white transition-colors tab-active">Tracker & Simulator</button>
+                    <button onclick="switchTab('analysis')" id="tab-btn-analysis" class="py-5 font-semibold text-slate-400 hover:text-white transition-colors">Strategic Analysis</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Ticker Tape -->
+    <div class="bg-slate-800 border-b border-white/5 py-2 overflow-hidden relative flex">
+        <div class="animate-marquee whitespace-nowrap flex items-center gap-8 pl-4 min-w-full">
+            <span class="flex items-center gap-2">
+                <span class="font-bold text-white uppercase">KOG (OSE)</span>
+                <span id="ticker-price-live" class="text-green-400 font-mono">370.90 NOK</span>
+                <a href="https://live.euronext.com/nb/product/equities/no0013536151-xosl" target="_blank" class="text-[10px] text-blue-400 hover:underline">VIEW LIVE</a>
+            </span>
+            <span class="text-slate-600">|</span>
+            <span class="flex items-center gap-2 opacity-60">
+                <span class="font-bold text-slate-400">MAR (PRE-LIST)</span>
+                <span class="text-slate-500 font-mono">--.-- NOK</span>
+                <span class="text-[10px] text-slate-500 border border-slate-700 px-1 rounded uppercase tracking-tighter">Pending Apr 23</span>
+            </span>
+            <span class="text-slate-600">|</span>
+            <span class="text-xs text-slate-400 uppercase font-bold tracking-tighter">Live EGM Jan 22, 2026</span>
+            <span class="text-slate-600">|</span>
+            <span class="flex items-center gap-2">
+                <span class="font-bold text-white uppercase">OSE:KOG</span>
+                <span id="ticker-price-sub" class="text-slate-400 font-mono">370.90</span>
+            </span>
+        </div>
+    </div>
+
+    <!-- MAIN CONTENT AREA -->
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+        
+        <!-- SECTION 1: TRACKER & SIMULATOR -->
+        <div id="section-tracker">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+                <!-- Countdown -->
+                <div class="glass-panel rounded-2xl p-6 lg:col-span-2 relative overflow-hidden group">
+                    <div class="absolute top-0 right-0 w-64 h-64 bg-blue-500/10 rounded-full blur-3xl -mr-16 -mt-16 pointer-events-none"></div>
+                    <h2 class="text-slate-400 uppercase text-xs font-semibold tracking-wider mb-2">Time until Demerger (April 23, 2026)</h2>
+                    <div class="grid grid-cols-4 gap-4 text-center mt-4">
+                        <div class="bg-slate-800/50 rounded-lg p-3 border border-white/5">
+                            <div id="days" class="text-3xl md:text-5xl font-bold text-white">00</div>
+                            <div class="text-xs text-slate-400 mt-1">DAYS</div>
+                        </div>
+                        <div class="bg-slate-800/50 rounded-lg p-3 border border-white/5">
+                            <div id="hours" class="text-3xl md:text-5xl font-bold text-white">00</div>
+                            <div class="text-xs text-slate-400 mt-1">HOURS</div>
+                        </div>
+                        <div class="bg-slate-800/50 rounded-lg p-3 border border-white/5">
+                            <div id="minutes" class="text-3xl md:text-5xl font-bold text-white">00</div>
+                            <div class="text-xs text-slate-400 mt-1">MINS</div>
+                        </div>
+                        <div class="bg-slate-800/50 rounded-lg p-3 border border-white/5">
+                            <div id="seconds" class="text-3xl md:text-5xl font-bold text-white">00</div>
+                            <div class="text-xs text-slate-400 mt-1">SECS</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Dynamic Advisory -->
+                <div class="glass-panel rounded-2xl p-6 border-l-4 transition-colors duration-300" id="advisory-card">
+                    <div class="flex justify-between items-start">
+                        <h2 class="text-slate-400 uppercase text-xs font-semibold tracking-wider">Pre-Demerger Analysis</h2>
+                        <span id="advisory-badge" class="px-2 py-1 rounded text-xs font-bold bg-slate-700 text-slate-300">NEUTRAL</span>
+                    </div>
+                    <div class="mt-4">
+                        <div class="text-sm text-slate-400 mb-1 font-semibold italic text-[10px] uppercase tracking-tight">Consolidated KOG Price Valuation</div>
+                        <div class="flex items-center gap-2 mb-4">
+                            <span class="text-slate-500 font-mono">NOK</span>
+                            <input type="number" id="market-price-input" value="370.90" step="0.5" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white font-mono w-28 focus:outline-none focus:border-blue-500 transition-colors">
+                            <button id="fetch-price-btn" class="flex items-center gap-1 text-[10px] bg-blue-600 hover:bg-blue-500 text-white px-2 py-1 rounded transition-colors uppercase font-bold shadow-lg shadow-blue-500/20">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                Sync Live
+                            </button>
+                        </div>
+                        <p id="advisory-text" class="text-[13px] font-medium text-white leading-tight">Analyzing market data...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Market Data Overview -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+                <div class="lg:col-span-2 glass-panel rounded-2xl p-6 relative overflow-hidden flex flex-col">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <h3 class="text-white font-bold text-lg flex items-center gap-2 uppercase tracking-tighter">
+                                <span class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span>
+                                KOG (OSE) Technical View
+                            </h3>
+                            <p class="text-[10px] text-slate-500" id="sync-status">Displaying Reference Data</p>
+                            <p class="text-[9px] text-slate-400 mt-1 italic" id="last-sync-time">Last synced: Never</p>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-3xl font-mono font-bold text-white" id="big-live-price">370.90</div>
+                            <div class="text-xs text-green-400 font-bold" id="price-change-pct">+0.68% Today</div>
+                        </div>
+                    </div>
+
+                    <!-- Technical visualization (Real Chart.js) -->
+                    <div class="w-full flex-grow bg-slate-900/40 rounded-xl border border-white/5 relative p-2" style="min-height: 250px;">
+                         <canvas id="liveChart"></canvas>
+                    </div>
+                    
+                    <!-- Technical Indicators -->
+                    <div class="flex gap-2 justify-center mt-4">
+                        <span id="tech-rsi" class="px-2 py-1 rounded bg-slate-700/50 text-slate-400 text-[10px] font-bold border border-white/10">RSI: --</span>
+                        <span id="tech-ma50" class="px-2 py-1 rounded bg-slate-700/50 text-slate-400 text-[10px] font-bold border border-white/10">MA(50): --</span>
+                        <span id="tech-trend" class="px-2 py-1 rounded bg-slate-700/50 text-slate-400 text-[10px] font-bold border border-white/10">WAITING...</span>
+                    </div>
+                </div>
+                
+                <div class="space-y-4">
+                    <div class="glass-panel rounded-2xl p-6 h-full flex flex-col justify-center relative">
+                        <div class="text-xs text-slate-500 uppercase font-bold mb-4 flex justify-between">
+                            <span>KONGSBERG VALUATION</span>
+                            <span class="text-blue-400">Valuation Bridge</span>
+                        </div>
+                        <div class="space-y-4">
+                            <!-- Total Group -->
+                            <div class="pb-2 border-b border-white/5">
+                                <div class="flex justify-between items-end">
+                                    <div class="text-slate-400 text-[10px] uppercase">Current Market Cap</div>
+                                    <div class="text-sm font-mono text-slate-500" id="ctx-price-ref">@ 370.90 NOK</div>
+                                </div>
+                                <div class="text-xl font-bold text-white" id="ctx-total-cap">~326.3B <span class="text-xs text-slate-500 font-normal">NOK</span></div>
+                            </div>
+
+                            <!-- Shareholder Value -->
+                            <div class="bg-slate-900/50 p-2 rounded border border-yellow-500/20">
+                                <div class="text-[10px] text-yellow-500 uppercase font-bold tracking-wide">Proposed Dividend 2025</div>
+                                <div class="text-sm font-bold text-white mt-1">5.70 NOK <span class="text-[9px] font-normal text-slate-400">per share</span></div>
+                                <div class="text-[9px] text-slate-500 mt-0.5">Ord: 2.20 | Excess: 3.50</div>
+                            </div>
+
+                            <!-- Comparison Grid (The "Gap") -->
+                            <div class="space-y-2">
+                                <!-- Headers -->
+                                <div class="grid grid-cols-4 text-[9px] text-slate-500 uppercase font-bold tracking-wider mb-1">
+                                    <div>Entity</div>
+                                    <div class="text-right">Implied</div>
+                                    <div class="text-right text-blue-300">Target</div>
+                                    <div class="text-right">Backlog</div>
+                                </div>
+                                
+                                <!-- KOG Row -->
+                                <div class="grid grid-cols-4 items-center bg-blue-500/10 p-2 rounded">
+                                    <div class="text-[9px] font-bold text-blue-400">New KOG</div>
+                                    <div class="text-right text-xs font-bold text-white" id="ctx-kog-cap">~248B</div>
+                                    <div class="text-right">
+                                        <div class="text-xs font-bold text-blue-300" id="ctx-kog-target">~192B</div>
+                                        <div class="text-[8px] text-slate-500">32.6x</div>
+                                    </div>
+                                    <div class="text-right text-xs font-bold text-white">~130B</div>
+                                </div>
+
+                                <!-- MAR Row -->
+                                <div class="grid grid-cols-4 items-center bg-green-500/10 p-2 rounded">
+                                    <div class="text-[9px] font-bold text-green-400">Maritime</div>
+                                    <div class="text-right text-xs font-bold text-white" id="ctx-mar-cap">~78B</div>
+                                    <div class="text-right">
+                                        <div class="text-xs font-bold text-green-300" id="ctx-mar-target">~64B</div>
+                                        <div class="text-[8px] text-slate-500">12.0x</div>
+                                    </div>
+                                    <div class="text-right text-xs font-bold text-white">~27.9B</div>
+                                </div>
+                            </div>
+
+                            <!-- Backlog (Total) -->
+                            <div class="pt-2 border-t border-white/5 text-center">
+                                <div class="text-slate-400 text-[9px] uppercase mb-1">Total Group Backlog: <span class="text-white font-bold">157.4B NOK</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Realignment Simulator -->
+            <div class="mb-8">
+                <h3 class="text-xl font-bold text-white mb-4 flex items-center gap-2">
+                    <svg class="w-6 h-6 text-kog-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
+                    Realignment Simulator
+                </h3>
+                
+                <div class="glass-panel rounded-2xl p-6 md:p-8">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                        <!-- Inputs -->
+                        <div class="space-y-6">
+                            <div>
+                                <label class="block text-sm font-medium text-slate-400 mb-2">My Current KOG Shares</label>
+                                <input type="number" id="user-shares" value="1000" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-blue-500 focus:outline-none transition-all">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-400 mb-2">Projected Pre-Split Price (NOK)</label>
+                                <div class="flex gap-2 mb-2">
+                                    <button onclick="setSimPrice(350)" class="text-[10px] px-2 py-1 rounded bg-red-900/30 text-red-300 border border-red-500/30 hover:bg-red-900/50">Bear (350)</button>
+                                    <button onclick="setSimPrice(380)" class="text-[10px] px-2 py-1 rounded bg-slate-700 text-slate-300 border border-slate-600 hover:bg-slate-600">Base (380)</button>
+                                    <button onclick="setSimPrice(420)" class="text-[10px] px-2 py-1 rounded bg-green-900/30 text-green-300 border border-green-500/30 hover:bg-green-900/50">Bull (420)</button>
+                                </div>
+                                <input type="number" id="simulated-price" value="400" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-blue-500 focus:outline-none transition-all">
+                                <div class="mt-2 flex justify-between text-xs">
+                                    <span class="text-slate-500">Comparing against: <span id="calc-base-price">370.90</span></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Visualization & Value Bridge -->
+                        <div class="col-span-1 md:col-span-2 space-y-6">
+                            <!-- Value Comparison Dashboard -->
+                            <div class="grid grid-cols-2 gap-4 bg-slate-900/50 p-4 rounded-xl border border-white/5">
+                                <div>
+                                    <div class="text-xs text-slate-500 uppercase font-bold">Current Portfolio Value</div>
+                                    <div class="text-2xl font-bold text-white mt-1" id="sim-current-val">370 900 NOK</div>
+                                    <div class="text-[10px] text-slate-500">Based on Live Price</div>
+                                </div>
+                                <div class="text-right border-l border-white/5 pl-4">
+                                    <div class="text-xs text-slate-500 uppercase font-bold">Projected Portfolio Value</div>
+                                    <div class="text-2xl font-bold text-blue-400 mt-1" id="sim-projected-val">400 000 NOK</div>
+                                    <div class="text-sm font-bold text-green-400" id="upside-indicator">+29 100 NOK (+7.8%)</div>
+                                </div>
+                            </div>
+
+                            <!-- Additional Income: Dividends -->
+                            <div class="bg-yellow-500/10 p-3 rounded-lg border border-yellow-500/30 flex justify-between items-center">
+                                <div class="flex items-center gap-2">
+                                    <svg class="w-4 h-4 text-yellow-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                    <span class="text-xs font-bold text-yellow-100">Est. Cash Dividend (May 2026)</span>
+                                </div>
+                                <div class="text-sm font-bold text-yellow-400" id="sim-dividend-val">5 700 NOK</div>
+                            </div>
+
+                            <!-- Results Output -->
+                            <div class="grid grid-cols-2 gap-4">
+                                <div class="bg-slate-800/80 rounded-lg p-4 border border-blue-500/30">
+                                    <div class="text-xs text-blue-400 uppercase font-bold">New KOG (Defense)</div>
+                                    <div class="text-xl font-bold text-white mt-1" id="res-kog-price">304.00 NOK</div>
+                                    <div class="text-[10px] text-slate-500">Est. Price per Share</div>
+                                </div>
+                                <div class="bg-slate-800/80 rounded-lg p-4 border border-green-500/30">
+                                    <div class="text-xs text-green-400 uppercase font-bold">Maritime (KM ASA)</div>
+                                    <div class="text-xl font-bold text-white mt-1" id="res-mar-price">96.00 NOK</div>
+                                    <div class="text-[10px] text-slate-500">Est. Price per Share</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECTION 2: STRATEGIC ANALYSIS -->
+        <div id="section-analysis" class="hidden">
+             <div class="glass-panel p-6 rounded-3xl max-w-6xl mx-auto shadow-2xl flex flex-col md:flex-row gap-8">
+                 
+                 <!-- Sidebar Navigation -->
+                 <nav class="md:w-1/4 shrink-0 border-r border-white/5 pr-4 hidden md:block">
+                     <div class="sticky top-24 space-y-1">
+                         <h3 class="text-kog-accent font-bold uppercase text-xs tracking-widest mb-6">Analysis Guide</h3>
+                         <a href="#strategic-rationale" class="nav-link block py-2 text-sm text-slate-400 hover:text-white hover:pl-2 transition-all border-l-2 border-transparent hover:border-kog-accent">1. Strategic Rationale</a>
+                         <a href="#historical-financials" class="nav-link block py-2 text-sm text-slate-400 hover:text-white hover:pl-2 transition-all border-l-2 border-transparent hover:border-kog-accent">2. Historical Financials</a>
+                         <a href="#demerger-mechanics" class="nav-link block py-2 text-sm text-slate-400 hover:text-white hover:pl-2 transition-all border-l-2 border-transparent hover:border-kog-accent">3. Demerger Mechanics</a>
+                         <a href="#standalone-value" class="nav-link block py-2 text-sm text-slate-400 hover:text-white hover:pl-2 transition-all border-l-2 border-transparent hover:border-kog-accent">4. Value Propositions</a>
+                         <a href="#valuation-analysis" class="nav-link block py-2 text-sm text-slate-400 hover:text-white hover:pl-2 transition-all border-l-2 border-transparent hover:border-kog-accent">5. Valuation Analysis</a>
+                         <a href="#investment-advice" class="nav-link block py-2 text-sm text-slate-400 hover:text-white hover:pl-2 transition-all border-l-2 border-transparent hover:border-kog-accent">6. Investment Advice</a>
+                         <a href="#risks-outlook" class="nav-link block py-2 text-sm text-slate-400 hover:text-white hover:pl-2 transition-all border-l-2 border-transparent hover:border-kog-accent">7. Risks & Outlook</a>
+                     </div>
+                 </nav>
+
+                 <!-- Content Area -->
+                 <div class="md:w-3/4 analysis-content space-y-12">
+                     <header class="mb-8 border-b border-white/10 pb-8">
+                        <h1 class="text-3xl md:text-4xl font-black text-white mb-4 leading-tight tracking-tight uppercase">Strategic Capital Realignment</h1>
+                        <p class="text-kog-accent font-bold uppercase tracking-[0.2em] text-xs md:text-sm">A Comprehensive Analysis of the Kongsberg Gruppen Demerger</p>
+                        <p class="text-slate-400 mt-6 text-sm leading-relaxed">
+                            The announcement by the Board of Directors of Kongsberg Gruppen ASA to demerge and separately list its maritime business marks a historic inflection point in the structural evolution of the Norwegian industrial landscape. This strategic decoupling aims to establish two distinct, focused, and independent entities—Kongsberg Maritime ASA and a consolidated technology and defense company under the existing Kongsberg Gruppen name.
+                        </p>
+                    </header>
+
+                    <section id="strategic-rationale">
+                        <h2 class="text-white text-xl font-bold mb-4 border-l-4 border-kog-accent pl-4">1. Strategic Rationale</h2>
+                        <p>The proposed demerger is a fundamental repositioning designed to unlock specialized capital and managerial focus. While the unified group has seen its revenues triple since 2016, reaching a record order backlog by the end of 2025, the internal complexities have increasingly demanded separate strategic frameworks.</p>
+                    </section>
+
+                    <section id="historical-financials">
+                        <h2 class="text-white text-xl font-bold mb-4 border-l-4 border-kog-accent pl-4">2. Historical Financial Contribution</h2>
+                        <p>To understand the rationale, one must examine the decade-long trajectory of Kongsberg Maritime (KM). Historically, KM has provided the scale and global presence that allowed the group to invest in its high-end defense portfolio.</p>
+                        
+                        <h3 class="text-kog-accent font-bold mt-6 mb-2">The Rolls-Royce Commercial Marine Impact</h3>
+                        <p>The 2019 acquisition of RRCM effectively doubled KM's business volumes. Before the acquisition, KM’s revenues fluctuated between 7-10 billion NOK; following integration, it became a 15–25 billion NOK powerhouse.</p>
+
+                        <div class="overflow-x-auto my-6 border border-white/10 rounded-lg">
+                            <table class="w-full text-left text-sm text-slate-300">
+                                <thead class="bg-slate-900 text-xs uppercase text-slate-500">
+                                    <tr>
+                                        <th class="px-4 py-3">Fiscal Year</th>
+                                        <th class="px-4 py-3">Group Rev (MNOK)</th>
+                                        <th class="px-4 py-3">KM Rev (MNOK)</th>
+                                        <th class="px-4 py-3">KM % of Group</th>
+                                        <th class="px-4 py-3">KM EBIT Margin</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-white/5">
+                                    <tr class="hover:bg-white/5"><td class="px-4 py-2">2015</td><td class="px-4 py-2">17,032</td><td class="px-4 py-2">9,700</td><td class="px-4 py-2">56.9%</td><td class="px-4 py-2">7.5%</td></tr>
+                                    <tr class="hover:bg-white/5"><td class="px-4 py-2">2019</td><td class="px-4 py-2">23,245</td><td class="px-4 py-2">15,200</td><td class="px-4 py-2">65.4%</td><td class="px-4 py-2">4.4%</td></tr>
+                                    <tr class="hover:bg-white/5"><td class="px-4 py-2">2021</td><td class="px-4 py-2">27,449</td><td class="px-4 py-2">16,323</td><td class="px-4 py-2">59.5%</td><td class="px-4 py-2">10.2%</td></tr>
+                                    <tr class="hover:bg-white/5"><td class="px-4 py-2">2024</td><td class="px-4 py-2">48,872</td><td class="px-4 py-2">25,100</td><td class="px-4 py-2">51.4%</td><td class="px-4 py-2">13.3%</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <section id="demerger-mechanics">
+                        <h2 class="text-white text-xl font-bold mb-4 border-l-4 border-kog-accent pl-4">3. Demerger Mechanics & Timeline</h2>
+                        <p>The demerger involves transferring all KM-related assets to a newly formed entity, Kongsberg Maritime ASA, to be listed on the Euronext Oslo Børs.</p>
+                        
+                        <h3 class="text-kog-accent font-bold mt-6 mb-2">The 76/24 Asset Split</h3>
+                        <p>Following valuation by Arctic Securities and EY, the board determined that KM ASA constitutes 24% of total value, while 76% remains in the continuing group. This reflects relative cash flows, backlog quality, and market multiples.</p>
+
+                        <ul class="list-disc pl-5 mt-4 space-y-2 text-slate-400 text-sm">
+                            <li><strong>Jan 22, 2026:</strong> EGM to approve the plan.</li>
+                            <li><strong>April 22, 2026:</strong> Last day of trading inclusive of rights.</li>
+                            <li><strong>April 23, 2026:</strong> First trading day for KM ASA on Oslo Børs.</li>
+                        </ul>
+                    </section>
+
+                    <section id="standalone-value">
+                        <h2 class="text-white text-xl font-bold mb-4 border-l-4 border-kog-accent pl-4">4. Standalone Value Propositions</h2>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+                            <div class="bg-green-900/10 p-4 rounded-lg border border-green-500/20">
+                                <h3 class="text-green-400 font-bold mb-2">Kongsberg Maritime ASA</h3>
+                                <p class="text-xs text-slate-400 mb-2 uppercase tracking-wide">The "Green Journey"</p>
+                                <p class="text-sm">Positioned as a pure-play leader in decarbonization and autonomy. With IMO mandates driving a fleet replacement cycle, KM ASA captures demand through multi-fuel propulsion (LNG, Ammonia) and digital vessel optimization.</p>
+                            </div>
+                            <div class="bg-blue-900/10 p-4 rounded-lg border border-blue-500/20">
+                                <h3 class="text-blue-400 font-bold mb-2">New Kongsberg Gruppen</h3>
+                                <p class="text-xs text-slate-400 mb-2 uppercase tracking-wide">Defense Powerhouse</p>
+                                <p class="text-sm">A concentrated defense entity combining KDA and Discovery. Driven by the structural defense super-cycle, it focuses on high-growth domains: Missile Systems (NSM/JSM), Air Defense (NASAMS), and Submarine Systems.</p>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section id="valuation-analysis">
+                        <h2 class="text-white text-xl font-bold mb-4 border-l-4 border-kog-accent pl-4">5. Comparative Valuation</h2>
+                        <p>The core logic is the "pure-play" unlock. Separating the businesses allows the market to apply accurate multiples to distinct cash flows.</p>
+
+                        <h3 class="text-kog-accent font-bold mt-6 mb-2">Peer Benchmarking</h3>
+                        <div class="overflow-x-auto my-4 border border-white/10 rounded-lg">
+                            <table class="w-full text-left text-sm text-slate-300">
+                                <thead class="bg-slate-900 text-xs uppercase text-slate-500">
+                                    <tr>
+                                        <th class="px-4 py-3">Metric (2025 Est)</th>
+                                        <th class="px-4 py-3 text-green-400">KM ASA</th>
+                                        <th class="px-4 py-3 text-blue-400">New KOG</th>
+                                        <th class="px-4 py-3">Peers (Avg)</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-white/5">
+                                    <tr class="hover:bg-white/5">
+                                        <td class="px-4 py-2 font-bold text-slate-400">EV/EBITDA</td>
+                                        <td class="px-4 py-2">12x – 15x</td>
+                                        <td class="px-4 py-2">25x – 32x</td>
+                                        <td class="px-4 py-2">43x (Rheinmetall)</td>
+                                    </tr>
+                                    <tr class="hover:bg-white/5">
+                                        <td class="px-4 py-2 font-bold text-slate-400">Growth Profile</td>
+                                        <td class="px-4 py-2">Cyclical / Yield</td>
+                                        <td class="px-4 py-2">Structural Growth</td>
+                                        <td class="px-4 py-2">--</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <p class="text-sm italic text-slate-500 mt-2">Note: Defense earnings are currently valued at 2x-3x the multiple of maritime earnings, justifying the 76/24 split despite similar revenue contributions.</p>
+                    </section>
+
+                    <section id="investment-advice">
+                        <h2 class="text-white text-xl font-bold mb-4 border-l-4 border-kog-accent pl-4">6. Strategic Investment Advice</h2>
+                        <div class="bg-slate-800 p-6 rounded-xl border-l-4 border-green-500">
+                            <h3 class="text-white font-bold text-lg mb-2">Recommendation: STAY (Strong Buy/Hold)</h3>
+                            <p class="text-sm text-slate-300 mb-4">The overwhelming evidence suggests investors should hold through the April 23 demerger.</p>
+                            <ul class="list-disc pl-5 space-y-2 text-sm text-slate-400">
+                                <li><strong>Dividend Capture:</strong> Significant yield from the 2024 results (5.70 NOK/share).</li>
+                                <li><strong>Defense Rerating:</strong> Holding KOG ensures a stake in a pure-play defense entity still early in its 2033 "triple revenue" ambition.</li>
+                                <li><strong>Execution Premium:</strong> KOG has demonstrated exceptional ability to scale, reducing the risk of a "demerger trap".</li>
+                            </ul>
+                        </div>
+                    </section>
+
+                    <section id="risks-outlook">
+                        <h2 class="text-white text-xl font-bold mb-4 border-l-4 border-kog-accent pl-4">7. Risks & Outlook</h2>
+                        <p>While robust, the transition involves risks. <strong>Capacity Crunch:</strong> Both entities operate in supply-constrained environments (missile production & shipyard utilization). <strong>Synergies:</strong> Decoupling R&D may create friction, though the board assesses this as manageable.</p>
+                        
+                        <h3 class="text-kog-accent font-bold mt-6 mb-2">Final Synthesis</h3>
+                        <p>The demerger is a textbook "strategic sharpening." Investors receive a fair 76/24 path to ownership in two world-class leaders: a Maritime giant entering a replacement cycle, and a Defense champion in a multi-decade super-cycle.</p>
+                    </section>
+                 </div>
+             </div>
+        </div>
+
+        <footer class="mt-12 border-t border-white/5 pt-8 text-center pb-8">
+            <p class="text-slate-600 text-[10px] leading-relaxed">
+                &copy; 2025 Kongsberg Unbound Tracker. Unofficial visualization tool.<br>
+                <span class="text-slate-700">Stock data fetched via Public API (Yahoo Finance). Market values may be delayed 15m.</span>
+            </p>
+        </footer>
+
+    </main>
+
+    <!-- UI Overlay for Loading -->
+    <div id="loading-overlay" class="fixed inset-0 bg-slate-900/90 backdrop-blur-md z-[100] hidden flex items-center justify-center transition-all duration-300">
+        <div class="text-center p-8 glass-panel rounded-3xl border border-white/10 shadow-2xl">
+            <div class="w-16 h-16 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-6"></div>
+            <p class="text-white font-bold text-lg" id="loading-text">Synchronizing OSE:KOG Data...</p>
+            <p class="text-slate-400 text-xs mt-2" id="loading-subtext">Searching live market sources...</p>
+            <button onclick="document.getElementById('loading-overlay').classList.add('hidden')" class="mt-6 text-[10px] text-slate-500 hover:text-white underline">Skip / Use Offline Data</button>
+        </div>
+    </div>
+
+    <script>
+        // --- Configuration ---
+        const splitRatio = { kog: 0.76, mar: 0.24 };
+        const defaultPrice = 370.90; // Updated default to match current market levels
+        const targetDate = new Date('2026-04-23T09:00:00').getTime();
+        const totalShares = 879609245; // Approx shares outstanding
+        const ebitdaKog = 5.9; // Billions
+        const ebitdaMar = 5.3; // Billions
+        const multKog = 32.6;
+        const multMar = 12.0;
+        const dividendPerShare = 5.70;
+
+        const els = {
+            marketPriceInput: document.getElementById('market-price-input'),
+            userShares: document.getElementById('user-shares'),
+            simulatedPrice: document.getElementById('simulated-price'),
+            tickerPriceLive: document.getElementById('ticker-price-live'),
+            tickerPriceSub: document.getElementById('ticker-price-sub'),
+            bigLivePrice: document.getElementById('big-live-price'),
+            priceChangePct: document.getElementById('price-change-pct'),
+            calcBasePrice: document.getElementById('calc-base-price'),
+            upsideIndicator: document.getElementById('upside-indicator'),
+            resKog: document.getElementById('res-kog-price'),
+            resMar: document.getElementById('res-mar-price'),
+            advisoryCard: document.getElementById('advisory-card'),
+            advisoryBadge: document.getElementById('advisory-badge'),
+            advisoryText: document.getElementById('advisory-text'),
+            countDays: document.getElementById('days'),
+            countHours: document.getElementById('hours'),
+            countMins: document.getElementById('minutes'),
+            countSecs: document.getElementById('seconds'),
+            fetchBtn: document.getElementById('fetch-price-btn'),
+            loadingOverlay: document.getElementById('loading-overlay'),
+            sectionTracker: document.getElementById('section-tracker'),
+            sectionAnalysis: document.getElementById('section-analysis'),
+            tabTracker: document.getElementById('tab-btn-tracker'),
+            tabAnalysis: document.getElementById('tab-btn-analysis'),
+            syncStatus: document.getElementById('sync-status'),
+            marketStatus: document.getElementById('market-status'),
+            lastSyncTime: document.getElementById('last-sync-time'),
+            // Context Elements
+            ctxPriceRef: document.getElementById('ctx-price-ref'),
+            ctxTotalCap: document.getElementById('ctx-total-cap'),
+            ctxKogCap: document.getElementById('ctx-kog-cap'),
+            ctxMarCap: document.getElementById('ctx-mar-cap'),
+            ctxKogTarget: document.getElementById('ctx-kog-target'),
+            ctxMarTarget: document.getElementById('ctx-mar-target'),
+            // Simulator Elements
+            simCurrentVal: document.getElementById('sim-current-val'),
+            simProjectedVal: document.getElementById('sim-projected-val'),
+            simDividendVal: document.getElementById('sim-dividend-val')
+        };
+
+        // --- Tab Management ---
+        function switchTab(tab) {
+            if (tab === 'tracker') {
+                els.sectionTracker.classList.remove('hidden');
+                els.sectionAnalysis.classList.add('hidden');
+                els.tabTracker.classList.add('tab-active');
+                els.tabAnalysis.classList.remove('tab-active');
+            } else {
+                els.sectionTracker.classList.add('hidden');
+                els.sectionAnalysis.classList.remove('hidden');
+                els.tabTracker.classList.remove('tab-active');
+                els.tabAnalysis.classList.add('tab-active');
+            }
+        }
+
+        // --- Calculation Helpers ---
+        function calculateSMA(data, period) {
+            if (data.length < period) return null;
+            const slice = data.slice(data.length - period);
+            const sum = slice.reduce((a, b) => a + b, 0);
+            return sum / period;
+        }
+
+        function calculateRSI(data, period = 14) {
+            if (data.length < period + 1) return null;
+            let gains = 0;
+            let losses = 0;
+            for (let i = 1; i <= period; i++) {
+                const change = data[i] - data[i - 1];
+                if (change > 0) gains += change;
+                else losses += Math.abs(change);
+            }
+            let avgGain = gains / period;
+            let avgLoss = losses / period;
+            for (let i = period + 1; i < data.length; i++) {
+                const change = data[i] - data[i - 1];
+                const gain = change > 0 ? change : 0;
+                const loss = change < 0 ? Math.abs(change) : 0;
+                avgGain = ((avgGain * (period - 1)) + gain) / period;
+                avgLoss = ((avgLoss * (period - 1)) + loss) / period;
+            }
+            if (avgLoss === 0) return 100;
+            const rs = avgGain / avgLoss;
+            return 100 - (100 / (1 + rs));
+        }
+
+        function updateTechnicalUI(rsi, ma50, currentPrice) {
+            const rsiEl = document.getElementById('tech-rsi');
+            const maEl = document.getElementById('tech-ma50');
+            const trendEl = document.getElementById('tech-trend');
+            if (rsi && rsiEl) {
+                rsiEl.innerText = `RSI: ${rsi.toFixed(1)}`;
+                rsiEl.className = `px-2 py-1 rounded text-[10px] font-bold border ${rsi > 70 ? 'bg-red-500/20 text-red-400 border-red-500/30' : rsi < 30 ? 'bg-green-500/20 text-green-400 border-green-500/30' : 'bg-blue-500/20 text-blue-400 border-blue-500/30'}`;
+            }
+            if (ma50 && maEl) {
+                maEl.innerText = `MA(50): ${ma50.toFixed(1)}`;
+                maEl.className = `px-2 py-1 rounded text-[10px] font-bold border bg-slate-700/50 text-slate-300 border-white/10`;
+            }
+            if (ma50 && currentPrice && trendEl) {
+                const isBullish = currentPrice > ma50;
+                trendEl.innerText = isBullish ? "BULLISH TREND" : "BEARISH TREND";
+                trendEl.className = `px-2 py-1 rounded text-[10px] font-bold border ${isBullish ? 'bg-green-500/20 text-green-400 border-green-500/30' : 'bg-red-500/20 text-red-400 border-red-500/30'}`;
+            }
+        }
+
+        // --- Chart Management ---
+        let chartInstance = null;
+
+        function renderChart(dates, prices) {
+            const ctx = document.getElementById('liveChart').getContext('2d');
+            
+            // Destroy previous chart if exists
+            if (chartInstance) {
+                chartInstance.destroy();
+            }
+
+            const gradient = ctx.createLinearGradient(0, 0, 0, 400);
+            gradient.addColorStop(0, 'rgba(14, 165, 233, 0.2)');
+            gradient.addColorStop(1, 'rgba(14, 165, 233, 0)');
+
+            chartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: dates,
+                    datasets: [{
+                        label: 'Price (NOK)',
+                        data: prices,
+                        borderColor: '#0ea5e9',
+                        backgroundColor: gradient,
+                        borderWidth: 2,
+                        pointRadius: 0,
+                        pointHoverRadius: 4,
+                        fill: true,
+                        tension: 0.1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false,
+                            backgroundColor: '#1e293b',
+                            titleColor: '#cbd5e1',
+                            bodyColor: '#fff',
+                            borderColor: 'rgba(255,255,255,0.1)',
+                            borderWidth: 1
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: { 
+                                color: '#64748b', 
+                                maxTicksLimit: 6,
+                                font: { size: 10 }
+                            }
+                        },
+                        y: {
+                            grid: { color: 'rgba(255,255,255,0.05)' },
+                            ticks: { color: '#64748b', font: { size: 10 } }
+                        }
+                    },
+                    interaction: {
+                        mode: 'nearest',
+                        axis: 'x',
+                        intersect: false
+                    }
+                }
+            });
+        }
+
+        // --- Live Data Integration ---
+        async function fetchLivePrice(updateInputs = true) {
+            els.loadingOverlay.classList.remove('hidden');
+            if (els.marketStatus) els.marketStatus.innerText = "Syncing...";
+            
+            const symbol = "KOG.OL"; 
+            const url = `https://query1.finance.yahoo.com/v8/finance/chart/${symbol}?interval=1d&range=6mo`;
+            const proxyUrl = "https://corsproxy.io/?" + encodeURIComponent(url);
+
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 15000);
+
+            try {
+                const response = await fetch(proxyUrl, { signal: controller.signal });
+                clearTimeout(timeoutId);
+
+                if (!response.ok) throw new Error("Network response was not ok");
+                
+                const data = await response.json();
+                
+                const result = data.chart?.result?.[0];
+                if (!result || !result.meta || !result.indicators.quote[0]) throw new Error("Invalid Data Structure");
+
+                const meta = result.meta;
+                const price = meta.regularMarketPrice;
+                const quotes = result.indicators.quote[0];
+                const timestamp = result.timestamp;
+                
+                // Filter out nulls
+                const validData = timestamp.map((t, i) => ({
+                    time: new Date(t * 1000).toLocaleDateString(),
+                    price: quotes.close[i]
+                })).filter(d => d.price !== null);
+
+                const prices = validData.map(d => d.price);
+                const dates = validData.map(d => d.time);
+
+                let prevClose = meta.previousClose;
+                if (!prevClose && prices.length >= 2) {
+                    prevClose = prices[prices.length - 2];
+                }
+
+                const change = ((price - prevClose) / prevClose) * 100;
+                const sign = change >= 0 ? "+" : "";
+                const changeStr = `${sign}${change.toFixed(2)}%`;
+
+                if (typeof price === 'number') {
+                    updateMarketUI(price, changeStr, true);
+                    if (els.marketStatus) els.marketStatus.innerText = "Live (Yahoo)";
+                    if (els.syncStatus) els.syncStatus.innerText = "Data Source: Yahoo Finance";
+                    
+                    // Render Chart
+                    renderChart(dates, prices);
+
+                    if (prices.length > 50) {
+                        const rsi = calculateRSI(prices);
+                        const ma50 = calculateSMA(prices, 50);
+                        updateTechnicalUI(rsi, ma50, price);
+                    }
+                    
+                    if (updateInputs) {
+                        els.marketPriceInput.value = price;
+                        els.simulatedPrice.value = Math.ceil(price * 1.10); 
+                        updateAdvisory();
+                    }
+                } else {
+                    throw new Error("Price not found");
+                }
+            } catch (err) {
+                console.warn("Live sync failed, using fallback:", err);
+                updateMarketUI(defaultPrice, "+0.00%", false);
+                if (els.marketStatus) els.marketStatus.innerText = "Offline";
+                if (els.syncStatus) els.syncStatus.innerText = "Sync Failed - Using Reference";
+            } finally {
+                els.loadingOverlay.classList.add('hidden');
+            }
+        }
+
+        function updateMarketUI(price, change, isLive = false) {
+            const priceStr = price.toFixed(2);
+            if (els.tickerPriceLive) els.tickerPriceLive.innerText = priceStr + " NOK";
+            if (els.tickerPriceSub) els.tickerPriceSub.innerText = priceStr;
+            if (els.bigLivePrice) els.bigLivePrice.innerText = priceStr;
+            if (els.priceChangePct) {
+                els.priceChangePct.innerText = change + " Today";
+                els.priceChangePct.className = change.includes('-') ? 'text-red-400 font-bold' : 'text-green-400 font-bold';
+            }
+            if (els.calcBasePrice) els.calcBasePrice.innerText = priceStr;
+            
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('no-NO', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            const dateStr = now.toLocaleDateString('no-NO');
+            
+            if (els.lastSyncTime) {
+                if (isLive) {
+                    els.lastSyncTime.innerText = `Last synced with Yahoo Finance at ${dateStr} ${timeStr}`;
+                } else {
+                    els.lastSyncTime.innerText = `Using reference base (Sync Attempted at ${timeStr})`;
+                }
+            }
+            
+            updateCalculator();
+        }
+
+        // --- Functions ---
+        function updateCountdown() {
+            const now = new Date().getTime();
+            const distance = targetDate - now;
+            if (distance < 0) {
+                document.querySelectorAll('#days, #hours, #minutes, #seconds').forEach(el => el.innerText = "00");
+                return;
+            }
+            const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+
+            if (els.countDays) els.countDays.innerText = days.toString().padStart(2, '0');
+            if (els.countHours) els.countHours.innerText = hours.toString().padStart(2, '0');
+            if (els.countMins) els.countMins.innerText = minutes.toString().padStart(2, '0');
+            if (els.countSecs) els.countSecs.innerText = seconds.toString().padStart(2, '0');
+        }
+
+        function formatCurrency(num) {
+            return new Intl.NumberFormat('no-NO', { style: 'currency', currency: 'NOK', maximumFractionDigits: 0 }).format(num);
+        }
+
+        function setSimPrice(price) {
+            els.simulatedPrice.value = price;
+            updateCalculator();
+        }
+
+        function updateAdvisory() {
+            const price = parseFloat(els.marketPriceInput.value) || 0;
+            let status = "hold", badgeText = "HOLD", text = "", borderClass = "border-yellow-500";
+
+            if (price < 350) {
+                status = "buy";
+                badgeText = "BUY / ACCUMULATE";
+                borderClass = "border-green-500";
+                text = `Trading below analyst consensus. Valuation multiple expected to expand as April approaches.`;
+            } else if (price >= 350 && price <= 410) {
+                status = "hold";
+                badgeText = "HOLD";
+                borderClass = "border-yellow-500";
+                text = `Consolidating at highs. Positioned for tax-neutral maritime distribution.`;
+            } else {
+                status = "trim";
+                badgeText = "STRATEGIC TRIM";
+                borderClass = "border-orange-500";
+                text = `Valuation at upper-bound. Watch for listing day volatility.`;
+            }
+
+            if (els.advisoryBadge) {
+                els.advisoryBadge.innerText = badgeText;
+                els.advisoryBadge.className = `px-2 py-1 rounded text-xs font-bold ${status === 'buy' ? 'bg-green-900 text-green-300' : status === 'hold' ? 'bg-yellow-900 text-yellow-300' : 'bg-orange-900 text-orange-300'}`;
+            }
+            if (els.advisoryText) els.advisoryText.innerText = text;
+            if (els.advisoryCard) els.advisoryCard.className = `glass-panel rounded-2xl p-6 border-l-4 transition-all duration-500 ${borderClass}`;
+            if (els.calcBasePrice) els.calcBasePrice.innerText = price.toFixed(2);
+            updateCalculator(); 
+        }
+
+        function updateCalculator() {
+            const shares = parseFloat(els.userShares.value) || 0;
+            const simPrice = parseFloat(els.simulatedPrice.value) || 0;
+            const basePrice = parseFloat(els.marketPriceInput.value) || defaultPrice;
+
+            const newKogPrice = simPrice * splitRatio.kog;
+            const marPrice = simPrice * splitRatio.mar;
+            const upsidePct = ((simPrice - basePrice) / basePrice) * 100;
+            
+            // Comparison Math
+            const currentVal = shares * basePrice;
+            const projectedVal = shares * simPrice;
+            const upliftVal = projectedVal - currentVal;
+            const dividendVal = shares * dividendPerShare;
+
+            // Update Simulator Output
+            if (els.simCurrentVal) els.simCurrentVal.innerText = formatCurrency(currentVal);
+            if (els.simProjectedVal) els.simProjectedVal.innerText = formatCurrency(projectedVal);
+            if (els.simDividendVal) els.simDividendVal.innerText = formatCurrency(dividendVal);
+            
+            if (els.upsideIndicator) {
+                els.upsideIndicator.innerText = `${upliftVal >= 0 ? '+' : ''}${formatCurrency(upliftVal)} (${upliftVal >= 0 ? '+' : ''}${upsidePct.toFixed(2)}%)`;
+                els.upsideIndicator.className = upliftVal >= 0 ? 'text-sm font-bold text-green-400' : 'text-sm font-bold text-red-400';
+            }
+
+            if (els.resKog) els.resKog.innerText = newKogPrice.toFixed(2) + " NOK";
+            if (els.resMar) els.resMar.innerText = marPrice.toFixed(2) + " NOK";
+            
+            // Update Context Card with Value Gap Analysis
+            if (els.ctxTotalCap) {
+                const totalCapBillions = (basePrice * totalShares) / 1000000000;
+                
+                // Calculate Implied Current Multiple
+                const totalEBITDA = ebitdaKog + ebitdaMar; // 11.2B
+                const impliedMultiple = totalCapBillions / totalEBITDA;
+
+                els.ctxPriceRef.innerText = `@ ${basePrice.toFixed(2)} NOK`;
+                els.ctxTotalCap.innerText = `~${totalCapBillions.toFixed(1)}B NOK`;
+                
+                // Implied current breakdown
+                const kogCapImplied = totalCapBillions * 0.76;
+                const marCapImplied = totalCapBillions * 0.24;
+                els.ctxKogCap.innerText = `~${kogCapImplied.toFixed(1)}B`;
+                els.ctxMarCap.innerText = `~${marCapImplied.toFixed(1)}B`;
+
+                // Target breakdown
+                const targetKogEV = ebitdaKog * multKog;
+                const targetMarEV = ebitdaMar * multMar;
+                const totalTargetEV = targetKogEV + targetMarEV;
+                
+                if (els.ctxKogTarget) els.ctxKogTarget.innerText = `~${targetKogEV.toFixed(1)}B`;
+                if (els.ctxMarTarget) els.ctxMarTarget.innerText = `~${targetMarEV.toFixed(1)}B`;
+            }
+        }
+
+        // --- Event Listeners ---
+        els.marketPriceInput.addEventListener('input', updateAdvisory);
+        els.userShares.addEventListener('input', updateCalculator);
+        els.simulatedPrice.addEventListener('input', updateCalculator);
+        els.fetchBtn.addEventListener('click', () => fetchLivePrice(true));
+
+        // --- Initialization ---
+        document.addEventListener('DOMContentLoaded', () => {
+            updateMarketUI(defaultPrice, "+0.00%", false);
+            updateAdvisory();
+            setInterval(updateCountdown, 1000);
+            updateCountdown();
+            setTimeout(() => fetchLivePrice(true), 500);
+        });
+    </script>
+</body>
+</html>
